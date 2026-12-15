@@ -1,0 +1,25 @@
+# heartbeat.build - DELIBERATELY BROKEN example for the BootGraph demo.
+# This image would boot to a black screen and a dead shell.  Run:
+#   python3 -m qnxbootgraph check examples/broken
+# and see how many of the seeded faults you can spot before BootGraph does.
+
+[virtual=x86_64,bios +compress] .bootstrap = {
+    startup-x86
+    procnto
+}
+
+[+script] .script = {
+    display_msg "starting..."
+    devc-con -n9
+    reopen /dev/con1
+    io-pkt-v6-hc &
+    slogger &
+    heartbeatd &
+    esh &
+}
+
+devc-con
+esh
+esh
+io-pkt-v6-hc
+slogger
