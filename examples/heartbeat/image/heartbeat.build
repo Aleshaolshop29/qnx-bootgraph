@@ -1,0 +1,38 @@
+# heartbeat.build - mkifs buildfile for a minimal QNX 8.0 x86_64 image.
+# Build the application first (make), then:  mkifs image/heartbeat.build heartbeat.ifs
+# Bare file names are resolved through the search path below.
+
+[search=${QNX_TARGET}/x86_64/bin:${QNX_TARGET}/x86_64/sbin:${QNX_TARGET}/x86_64/lib:${QNX_TARGET}/x86_64/usr/bin:${QNX_TARGET}/x86_64/usr/lib]
+
+# Bootstrap: startup first, kernel last.  PATH=/proc/boot lets the kernel
+# find the binaries that live inside the boot image.
+[virtual=x86_64,bios +compress] .bootstrap = {
+    startup-x86
+    PATH=/proc/boot LD_LIBRARY_PATH=/proc/boot:/usr/lib procnto-smp-instr
+}
+
+# Boot script: interpreted by the kernel.  Drivers run in the background,
+# then the console is reopened and our service is started.
+[+script] .script = {
+    display_msg "BootGraph heartbeat image starting..."
+    devc-con -n9 &
+    waitfor /dev/con1
+    reopen /dev/con1
+    pipe &
+    slogger2 &
+    heartbeat &
+    [+session] esh &
+}
+
+# Runtime linker: every dynamically linked program asks for this path.
+[type=link] /usr/lib/ldqnx-64.so.2=/proc/boot/libc.so
+libc.so
+
+# Console, shell and the utilities the script starts.
+devc-con
+esh
+pipe
+slogger2
+
+# Our application, as produced by the recursive-make build.
+[perms=+r,+x] /usr/bin/heartbeat=../nto/x86_64/o/heartbeat
